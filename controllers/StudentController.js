@@ -7,6 +7,21 @@ const studentCtrl = {};
 const Application = require("../models/ApplicationModel");
 const Employee = require("../models/EmployeeModel");
 const Followup = require("../models/FollowupModel");
+const fs = require("fs");
+const path = require("path");
+const { GetObjectCommand, S3Client } = require("@aws-sdk/client-s3");
+
+const followupS3Client = new S3Client({
+  region: process.env.S3_REGION || "us-east-1",
+  endpoint:
+    process.env.DO_SPACES_ENDPOINT || process.env.S3_ENDPOINT || undefined,
+  credentials: {
+    accessKeyId:
+      process.env.DO_SPACES_KEY || process.env.AWS_ACCESS_KEY_ID || "",
+    secretAccessKey:
+      process.env.DO_SPACES_SECRET || process.env.AWS_SECRET_ACCESS_KEY || "",
+  },
+});
 
 //Create Student;
 
@@ -115,7 +130,7 @@ studentCtrl.GetAllStudents = async (req, res) => {
   if (ObjectId.isValid(searchQuery)) {
     ORArray.push(
       { _id: new ObjectId(searchQuery) },
-      { applicationId: new ObjectId(searchQuery) }
+      { applicationId: new ObjectId(searchQuery) },
     );
   }
 
@@ -129,7 +144,7 @@ studentCtrl.GetAllStudents = async (req, res) => {
   if (appstatus) {
     const applications = await Application.find({}, { _id: 0, studentId: 1 });
     const appliedStudents = applications.map(
-      (app) => isValidObjectId(app.studentId) && new ObjectId(app.studentId)
+      (app) => isValidObjectId(app.studentId) && new ObjectId(app.studentId),
     );
 
     if (appstatus === "present") {
@@ -281,7 +296,7 @@ studentCtrl.UpdateStudent = async (req, res) => {
       {
         $set: updates,
       },
-      { new: true }
+      { new: true },
     );
 
     console.log("updatedDoc", updatedStudent);
@@ -295,7 +310,7 @@ studentCtrl.UpdateStudent = async (req, res) => {
         await Followup.findByIdAndUpdate(
           followup?._id,
           { $set: { assignee: new ObjectId(assigneeId) } },
-          { new: true }
+          { new: true },
         );
       } else {
         const createObj = {
@@ -415,11 +430,11 @@ studentCtrl.GetMyApplication = async (req, res) => {
 
       for (const step of stepper.steps) {
         const relatives = stepper.steps.filter(
-          (elem) => elem.groupStatus === step.groupStatus
+          (elem) => elem.groupStatus === step.groupStatus,
         );
 
         checkObj[step.groupStatus] = relatives.every(
-          (elem) => elem.status === "completed"
+          (elem) => elem.status === "completed",
         );
       }
 
@@ -695,8 +710,8 @@ studentCtrl.updateFollowup = async (req, res) => {
     const commArray = Array.isArray(communication)
       ? communication
       : communication
-      ? [communication]
-      : [];
+        ? [communication]
+        : [];
 
     if (commArray.length) {
       const altCommn = commArray.filter((obj) => isValidObjectId(obj));
@@ -712,13 +727,13 @@ studentCtrl.updateFollowup = async (req, res) => {
     let contentsArray = Array.isArray(contents)
       ? contents
       : contents
-      ? [contents]
-      : [];
+        ? [contents]
+        : [];
 
     // Filter out empty strings, "[]", null, undefined
     contentsArray = contentsArray.filter(
       (item) =>
-        item && typeof item === "string" && item.trim() && item.trim() !== "[]"
+        item && typeof item === "string" && item.trim() && item.trim() !== "[]",
     );
 
     if (isValidObjectId(author) && contentsArray.length) {
@@ -751,7 +766,7 @@ studentCtrl.updateFollowup = async (req, res) => {
             c &&
             c.commentText &&
             c.commentText.trim() &&
-            isValidObjectId(c.commentor)
+            isValidObjectId(c.commentor),
         )
         .map((comment) => ({
           commentor: new ObjectId(comment.commentor),
@@ -799,7 +814,7 @@ studentCtrl.updateFollowup = async (req, res) => {
       theAltered = await Followup.findByIdAndUpdate(
         followup?._id,
         updateQuery,
-        { new: true }
+        { new: true },
       );
     } else {
       const createObj = {
@@ -974,7 +989,7 @@ studentCtrl.GetNamesOfAllStudents = async (req, res) => {
     const allStudents = await Student.find(filters, { _id: 1, name: 1 });
 
     let result = allStudents.sort((a, b) =>
-      a?.name?.trim().localeCompare(b?.name?.trim())
+      a?.name?.trim().localeCompare(b?.name?.trim()),
     );
 
     if (page) {
@@ -1009,7 +1024,7 @@ studentCtrl.deleteFollowupNote = async (req, res) => {
     const updatedFollowup = await Followup.findByIdAndUpdate(
       followupId,
       { $pull: { notes: { _id: new ObjectId(noteId) } } },
-      { new: true }
+      { new: true },
     );
 
     res
@@ -1037,7 +1052,7 @@ studentCtrl.deleteFollowupAttachment = async (req, res) => {
 
     // Find the attachment to get the file path for deletion
     const attachment = followup.attachments.find(
-      (att) => att._id.toString() === attachmentId
+      (att) => att._id.toString() === attachmentId,
     );
 
     if (!attachment) {
@@ -1064,7 +1079,7 @@ studentCtrl.deleteFollowupAttachment = async (req, res) => {
           } catch (unlinkErr) {
             console.warn(
               `Failed to delete file ${filePath}:`,
-              unlinkErr.message || unlinkErr
+              unlinkErr.message || unlinkErr,
             );
           }
         } else {
@@ -1074,7 +1089,7 @@ studentCtrl.deleteFollowupAttachment = async (req, res) => {
         // probably an S3/Spaces URL/key or not a local upload - try remote deletion for DO Spaces
         console.log(
           "Attachment appears remote, attempting remote deletion if possible:",
-          attachment.location
+          attachment.location,
         );
 
         if (attachment.key) {
@@ -1108,36 +1123,36 @@ studentCtrl.deleteFollowupAttachment = async (req, res) => {
               await client.send(delCmd);
               console.log(
                 "Deleted remote attachment from DO/S3:",
-                attachment.key
+                attachment.key,
               );
             } else {
               console.warn(
-                "DO credentials or bucket missing; skipping remote deletion"
+                "DO credentials or bucket missing; skipping remote deletion",
               );
             }
           } catch (err) {
             console.warn(
               "Failed to delete remote attachment:",
-              err.message || err
+              err.message || err,
             );
           }
         } else {
           console.log(
-            "No remote key present on attachment; skipping remote deletion"
+            "No remote key present on attachment; skipping remote deletion",
           );
         }
       }
     } catch (e) {
       console.warn(
         "Error while attempting to delete local attachment file:",
-        e.message || e
+        e.message || e,
       );
     }
 
     const updatedFollowup = await Followup.findByIdAndUpdate(
       followupId,
       { $pull: { attachments: { _id: new ObjectId(attachmentId) } } },
-      { new: true }
+      { new: true },
     );
 
     res.status(200).json({
@@ -1147,6 +1162,59 @@ studentCtrl.deleteFollowupAttachment = async (req, res) => {
   } catch (error) {
     console.log("deleteFollowupAttachment error:", error);
     res.status(500).json({ msg: "Something went wrong", error: error.message });
+  }
+};
+
+// Stream a follow-up attachment inline so browsers open supported files instead
+// of following the storage object's download disposition.
+studentCtrl.getFollowupAttachment = async (req, res) => {
+  try {
+    const { followupId, attachmentId } = req.params;
+    if (!isValidObjectId(followupId) || !isValidObjectId(attachmentId)) {
+      return res.status(400).json({ msg: "Invalid ID format" });
+    }
+
+    const followup = await Followup.findById(followupId);
+    const attachment = followup?.attachments?.id(attachmentId);
+    if (!attachment)
+      return res.status(404).json({ msg: "Attachment not found" });
+
+    const fileName = attachment.name || "attachment";
+    const extension = path.extname(fileName).toLowerCase();
+    const contentTypes = {
+      ".pdf": "application/pdf",
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".png": "image/png",
+      ".gif": "image/gif",
+      ".webp": "image/webp",
+    };
+    res.setHeader(
+      "Content-Type",
+      contentTypes[extension] || "application/octet-stream",
+    );
+    res.setHeader("Content-Disposition", `inline; filename="${fileName}"`);
+
+    if (attachment.key) {
+      const bucket = process.env.DO_SPACES_BUCKET || process.env.S3_BUCKET;
+      const object = await followupS3Client.send(
+        new GetObjectCommand({ Bucket: bucket, Key: attachment.key }),
+      );
+      return object.Body.pipe(res);
+    }
+
+    const relativePath = (attachment.location || "").replace(/^\/+/, "");
+    if (!relativePath.startsWith("uploads/")) {
+      return res.status(404).json({ msg: "Attachment file not found" });
+    }
+    const localPath = path.join(__dirname, "..", relativePath);
+    if (!fs.existsSync(localPath)) {
+      return res.status(404).json({ msg: "Attachment file not found" });
+    }
+    return fs.createReadStream(localPath).pipe(res);
+  } catch (error) {
+    console.log("getFollowupAttachment error:", error);
+    res.status(500).json({ msg: "Unable to open attachment" });
   }
 };
 
@@ -1167,7 +1235,7 @@ studentCtrl.deleteFollowupComment = async (req, res) => {
     const updatedFollowup = await Followup.findByIdAndUpdate(
       followupId,
       { $pull: { comments: { _id: new ObjectId(commentId) } } },
-      { new: true }
+      { new: true },
     );
 
     res

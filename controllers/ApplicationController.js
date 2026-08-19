@@ -218,6 +218,14 @@ applicationCtrl.GetAllApplications = async (req, res) => {
     filters.deadline = { $gte: deadlineStart, $lte: deadlineEnd };
   }
 
+  if (req.user?.role === "employee") {
+    const employeeId = req.user?.userId || req.user?._id || req.user?.id;
+    if (!ObjectId.isValid(employeeId)) {
+      return res.status(403).json({ msg: "Application access denied" });
+    }
+    filters.assignees = new ObjectId(employeeId);
+  }
+
   // console.log(filters);
 
   try {
@@ -328,6 +336,17 @@ applicationCtrl.GetApplication = async (req, res) => {
   }
 
   try {
+    if (req.user?.role === "employee") {
+      const employeeId = req.user?.userId || req.user?._id || req.user?.id;
+      const hasAccess = await Application.exists({
+        _id: new ObjectId(applicationId),
+        assignees: new ObjectId(employeeId),
+      });
+      if (!hasAccess) {
+        return res.status(403).json({ msg: "Application access denied" });
+      }
+    }
+
     const result = await Application.aggregate([
       {
         $match: {
@@ -424,7 +443,7 @@ applicationCtrl.UpdateApplication = async (req, res) => {
     const updatedApplication = await Application.findByIdAndUpdate(
       applicationId,
       { $set: { ...updates, updatedAt: Date.now() } },
-      { new: true }
+      { new: true },
     );
 
     console.log(updatedApplication);
@@ -588,11 +607,11 @@ applicationCtrl.GetDocument = async (req, res) => {
 
     const data = await s3Client.send(getObjectCommand);
 
-    res.setHeader("Content-Type", "image/jpeg");
     res.setHeader(
-      "Content-Disposition",
-      `attachment; filename=${document.name}`
+      "Content-Type",
+      data.ContentType || "application/octet-stream",
     );
+    res.setHeader("Content-Disposition", `inline; filename="${document.name}"`);
 
     // res.setHeader('Content-Type', 'application/pdf');
     // res.setHeader('Content-Disposition', 'attachment; filename=your-pdf-name.pdf');
@@ -654,7 +673,7 @@ applicationCtrl.DeleteDocument = async (req, res) => {
     const updatedAppDoc = await Application.findOneAndUpdate(
       { _id: applicationId, documents: { $elemMatch: { name: docNameRegex } } },
       { $pull: { documents: { name: docNameRegex } } },
-      { new: true }
+      { new: true },
     );
 
     res
@@ -722,13 +741,13 @@ applicationCtrl.UpdateDocument = async (req, res) => {
 
     await Application.findOneAndUpdate(
       { _id: applicationId, documents: { $elemMatch: { name: docNameRegex } } },
-      { $pull: { documents: { name: docNameRegex } } }
+      { $pull: { documents: { name: docNameRegex } } },
     );
 
     const updatedAppDoc = await Application.findByIdAndUpdate(
       applicationId,
       { $push: { documents: newDocument } },
-      { new: true }
+      { new: true },
     );
 
     res

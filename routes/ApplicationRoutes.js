@@ -13,21 +13,21 @@ router.put("/update", employeeChecker, applicationCtrl.UpdateApplication);
 router.delete(
   "/delete/:id",
   employeeChecker,
-  applicationCtrl.DeleteApplication
+  applicationCtrl.DeleteApplication,
 );
 
 router.post(
   "/upload-document/:id/:name",
   applicationCtrl.CheckDocName,
   upload.single("document"),
-  applicationCtrl.UploadDoc
+  applicationCtrl.UploadDoc,
 );
 router.get("/get-document/:id/:name", applicationCtrl.GetDocument);
 router.put("/delete-document/:id/:name", applicationCtrl.DeleteDocument);
 router.put(
   "/update-document/:id/:name",
   upload.single("document"),
-  applicationCtrl.UpdateDocument
+  applicationCtrl.UpdateDocument,
 );
 
 router.put("/phase-change/:id", employeeChecker, applicationCtrl.PhaseChange);
