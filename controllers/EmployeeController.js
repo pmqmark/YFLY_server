@@ -705,7 +705,7 @@ employeeCtrl.WorkAssign = async (req, res) => {
 employeeCtrl.SelectEmployee = async (req, res) => {
   try {
     const employee = await Employee.find(
-      { department: { $in: ["counselling", "registration"] } },
+      { department: "counselling", isActive: true },
       { _id: 1, name: 1 },
     );
     // console.log(employee)
