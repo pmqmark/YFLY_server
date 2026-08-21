@@ -12,7 +12,7 @@ router.post(
   "/create",
   adminCheckMiddleware,
   upload.single("image"),
-  employeeCtrl.CreateEmployee
+  employeeCtrl.CreateEmployee,
 );
 router.get("/get-all", employeeChecker, employeeCtrl.GetAllEmployees);
 router.get("/get/:id", employeeCtrl.GetEmployee);
@@ -20,31 +20,52 @@ router.put(
   "/update/:id",
   adminCheckMiddleware,
   upload.single("image"),
-  employeeCtrl.UpdateEmployee
+  employeeCtrl.UpdateEmployee,
 );
 router.put("/change-password", employeeChecker, employeeCtrl.ChangePassword);
 router.put(
   "/deactivate/:id",
   adminCheckMiddleware,
-  employeeCtrl.DeactivateEmployee
+  employeeCtrl.DeactivateEmployee,
 );
 
 router.get(
   "/get-assigned-works/:id",
   employeeChecker,
-  employeeCtrl.RetrieveWorks
+  employeeCtrl.RetrieveWorks,
+);
+
+router.get(
+  "/work-timer/:stepperId/:stepNumber",
+  employeeChecker,
+  employeeCtrl.GetWorkTimer,
+);
+router.post(
+  "/work-timer/:stepperId/:stepNumber/start",
+  employeeChecker,
+  employeeCtrl.StartWorkTimer,
+);
+router.post(
+  "/work-timer/:stepperId/:stepNumber/pause",
+  employeeChecker,
+  employeeCtrl.PauseWorkTimer,
+);
+router.post(
+  "/work-timer/:stepperId/:stepNumber/stop",
+  employeeChecker,
+  employeeCtrl.StopWorkTimer,
 );
 
 router.get(
   "/get-task-metrics/:id",
   employeeChecker,
-  employeeCtrl.GetEmployeeTaskMetrics
+  employeeCtrl.GetEmployeeTaskMetrics,
 );
 
 router.get(
   "/get-assigned-projects/:id",
   employeeChecker,
-  employeeCtrl.GetMyProjectTasks
+  employeeCtrl.GetMyProjectTasks,
 );
 
 router.put("/assign-work", employeeChecker, employeeCtrl.WorkAssign);
@@ -52,18 +73,18 @@ router.put("/assign-work", employeeChecker, employeeCtrl.WorkAssign);
 router.get(
   "/notification/all/:id",
   employeeChecker,
-  notifyCtrl.getUserNotifications
+  notifyCtrl.getUserNotifications,
 );
 router.get(
   "/notification/:id",
   employeeChecker,
-  notifyCtrl.getSingleNotification
+  notifyCtrl.getSingleNotification,
 );
 router.put("/notification/status", employeeChecker, notifyCtrl.alterReadStatus);
 router.post(
   "/notification/create-exam",
   employeeChecker,
-  employeeNotifyCtrl.createExamNotification
+  employeeNotifyCtrl.createExamNotification,
 );
 
 router.get("/select-employee", employeeChecker, employeeCtrl.SelectEmployee);
