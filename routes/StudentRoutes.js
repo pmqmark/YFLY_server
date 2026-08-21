@@ -12,7 +12,7 @@ router.post(
   "/create",
   employeeChecker,
   upload.single("image"),
-  studentCtrl.CreateStudent
+  studentCtrl.CreateStudent,
 );
 router.get("/get-all", employeeChecker, studentCtrl.GetAllStudents);
 router.get("/get/:id", studentCtrl.GetStudent);
@@ -20,7 +20,7 @@ router.put(
   "/update/:id",
   employeeChecker,
   upload.single("image"),
-  studentCtrl.UpdateStudent
+  studentCtrl.UpdateStudent,
 );
 router.put("/change-password", studentCtrl.ChangePassword);
 
@@ -36,28 +36,33 @@ router.put(
   "/followup",
   employeeChecker,
   uploadDO.array("attachments", 10),
-  studentCtrl.updateFollowup
+  studentCtrl.updateFollowup,
 );
 
 // Delete note from followup
 router.delete(
   "/followup/:followupId/note/:noteId",
   employeeChecker,
-  studentCtrl.deleteFollowupNote
+  studentCtrl.deleteFollowupNote,
 );
 
 // Delete attachment from followup
 router.delete(
   "/followup/:followupId/attachment/:attachmentId",
   employeeChecker,
-  studentCtrl.deleteFollowupAttachment
+  studentCtrl.deleteFollowupAttachment,
+);
+router.get(
+  "/followup/:followupId/attachment/:attachmentId/file",
+  employeeChecker,
+  studentCtrl.getFollowupAttachment,
 );
 
 // Delete comment from followup
 router.delete(
   "/followup/:followupId/comment/:commentId",
   employeeChecker,
-  studentCtrl.deleteFollowupComment
+  studentCtrl.deleteFollowupComment,
 );
 
 router.get("/names", employeeChecker, studentCtrl.GetNamesOfAllStudents);
@@ -66,12 +71,12 @@ router.get("/names", employeeChecker, studentCtrl.GetNamesOfAllStudents);
 router.get(
   "/notification/all/:id",
   authMiddleware,
-  notifyCtrl.getUserNotifications
+  notifyCtrl.getUserNotifications,
 );
 router.get(
   "/notification/:id",
   authMiddleware,
-  notifyCtrl.getSingleNotification
+  notifyCtrl.getSingleNotification,
 );
 router.put("/notification/status", authMiddleware, notifyCtrl.alterReadStatus);
 
